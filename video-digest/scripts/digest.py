@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""video-digest：视频链接 -> 元数据 + 带时间戳的转写（+ 可选关键帧）。不调用任何 LLM，总结由调用它的 Claude 来做。
+"""video-digest：视频链接 -> 元数据 + 带时间戳的转写（+ 可选关键帧）。不调用任何 LLM，总结由调用它的 AI agent 来做。
 
   digest.py fetch <链接或整段分享文字> [--asr auto|off|force] [--model small] [--frames N] [--format md|json]
   digest.py verify <video_id|缓存json路径> "原话1" "原话2" ...     # 检查原话是否真的出现在转写里
@@ -318,7 +318,7 @@ def fetch_xhs(url: str, mode: str, model: str, n_frames: int, max_images: int, m
         images, errs = xhs_images(note, nid, max_images)
         degraded += errs
     if images:
-        degraded.append("图片里的文字没有做 OCR，需要你用 Read 逐张看图；原话校验（verify）只覆盖正文")
+        degraded.append("图片里的文字没有做 OCR，需要你逐张打开看图；原话校验（verify）只覆盖正文")
     ts = note.get("time")
     d = {
         "platform": "xiaohongshu", "video_id": nid, "url": f"https://www.xiaohongshu.com/explore/{nid}",
@@ -708,11 +708,11 @@ def to_md(d: dict, max_chars: int) -> str:
     if d["platform"] == "xiaohongshu":
         L += ["", "## 正文", d["description"] or "（无正文）"]
         if d.get("images"):
-            L += ["", "## 图片（用 Read 工具逐张查看）"] + [f"- [第 {x['i'] + 1} 张] {x['path']}" for x in d["images"]]
+            L += ["", "## 图片（逐张打开查看）"] + [f"- [第 {x['i'] + 1} 张] {x['path']}" for x in d["images"]]
     if d["chapters"]:
         L += ["", "## 章节"] + [f"- [{int(c['t'])}s] {c['title']}" for c in d["chapters"]]
     if d.get("frames"):
-        L += ["", "## 关键帧（用 Read 工具查看图片）"] + [f"- [{int(f['t'])}s] {f['path']}" for f in d["frames"]]
+        L += ["", "## 关键帧（打开图片查看）"] + [f"- [{int(f['t'])}s] {f['path']}" for f in d["frames"]]
     if d["transcript"]:
         text = "\n".join(f"[{int(x['t'])}s] {x['text']}" for x in d["transcript"])
         L += ["", "## 转写" + (f"（已截断到 {max_chars} 字，全文见上面的 JSON）" if len(text) > max_chars else ""), text[:max_chars]]

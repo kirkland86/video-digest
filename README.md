@@ -1,38 +1,65 @@
-# video-digest-skill
+<h1 align="center">video-digest</h1>
 
-一个给 Claude 用的 skill：给它视频链接、笔记链接或本地音视频文件，它把内容读出来，再由 Claude 整理成总结或可通读的教案。
+<p align="center"><strong>让 AI Agent 读懂视频和图文笔记</strong></p>
 
-脚本只负责取数据，**不调用任何大模型**，所以不需要额外的 API key。
+<p align="center">贴一个链接，拿回带时间戳的转写、关键帧和笔记图片，由你的 Agent 总结、提炼、写成文档。</p>
 
-## 能做什么
+<p align="center">
+  <img src="https://img.shields.io/badge/Agent_Skill-SKILL.md-blue" alt="Agent Skill">
+  <img src="https://img.shields.io/badge/Python-3.13-green" alt="Python 3.13">
+  <img src="https://img.shields.io/badge/LLM_API_key-不需要-brightgreen" alt="不需要 LLM API key">
+</p>
 
-### 脚本自动完成（`video-digest/scripts/digest.py`）
+<p align="center">
+  <a href="#快速开始">快速开始</a> · <a href="#支持的平台">支持的平台</a> · <a href="#常见问题">常见问题</a>
+</p>
 
-| 来源 | 能拿到什么 | 测试情况 |
-| --- | --- | --- |
-| YouTube | 元数据、章节、带时间戳的字幕或语音识别、关键帧 | 测通 |
-| B站 | 字幕，按分P生成原样讲稿 | 测过多分P合集；单P、b23.tv 短链、无字幕视频没测过 |
-| 小红书 | 标题、正文、标签、互动数、图片；视频笔记可转写 | 图文、视频各测过一条 |
-| 本地音视频 | 语音识别、抽帧 | 测通 |
-| X（Twitter） | 公开视频 | 没有用真实视频推文测过 |
+---
 
-另有 `verify` 命令，检查引用的原话是否真的出现在转写里。
+## 为什么需要它
 
-抖音、TikTok 不直接读取；在 App 里保存到本地后，按本地文件处理。
+能读网页、写代码的 Agent，遇到视频链接往往只能看到标题。内容在声音和画面里，图文笔记的内容则在图片里。
 
-### Claude 按 [SKILL.md](video-digest/SKILL.md) 完成（没有写进脚本）
+video-digest 是一个 [Agent Skill](https://agentskills.io)：一份 `SKILL.md` 说明加一个 Python 脚本。脚本负责把内容取下来，理解和写作交给调用它的 Agent，所以**不绑定某一家模型，也不需要额外的 LLM API key**。
 
-- 提炼要点、提到的商品、"方面 + 情感 + 原话"
-- 把 B站课程字幕重写成教案，开头放闭环总结（流程图 + 章节跳转）
-- 按字幕时间戳到画面截帧，把代码录进文档
-- 通过飞书官方 CLI 写进飞书文档
-- 经用户同意后并入个人 Markdown 知识库
+## 装好之后可以这么说
 
-这一层依赖模型按说明执行，结果不像脚本那样每次一致。
+- "这个视频讲了什么？列出要点和提到的产品"
+- "评价类视频：按方面整理优缺点，每条附原话"
+- "这条小红书笔记的图里写了什么？"
+- "把这门 B站课程的第 1 到 5 集整理成能通读的教案"
 
-## 安装
+## 支持的平台
 
-需要 Python 3.13 和系统里的 `yt-dlp`。
+| 来源 | 能拿到什么 | 需要什么 | 状态 |
+| --- | --- | --- | --- |
+| YouTube | 元数据、章节、字幕或语音识别、关键帧 | 无 | 可用 |
+| 本地音视频文件 | 语音识别、关键帧 | 无 | 可用 |
+| 小红书 | 标题、正文、标签、互动数、图片；视频笔记可转写 | 无（只读公开页面） | 可用，测试样本少 |
+| B站 | 字幕，按分P生成讲稿文件 | [opencli](https://github.com/jackwener/opencli)，Chrome 里已登录 B站 | 可用；无字幕视频不支持 |
+| X（Twitter） | 公开视频 | 无 | 实验性，未用真实视频推文测过 |
+
+抖音、TikTok 不直接读取：在 App 里保存视频，把文件路径交给 Agent。
+
+## 快速开始
+
+**让 Agent 自己装**：把这句话发给它。
+
+```text
+帮我安装这个 skill：https://github.com/kirkland86/video-digest
+```
+
+**手动安装**：
+
+1. 装好 Python 3.13 和 [yt-dlp](https://github.com/yt-dlp/yt-dlp)。
+
+2. 下载仓库：
+
+```bash
+git clone https://github.com/kirkland86/video-digest.git ~/video-digest
+```
+
+3. 建运行环境：
 
 ```bash
 python3.13 -m venv ~/.cache/video-digest-venv
@@ -42,60 +69,76 @@ python3.13 -m venv ~/.cache/video-digest-venv
 ~/.cache/video-digest-venv/bin/pip install faster-whisper "av<17" imageio-ffmpeg requests
 ```
 
-把 skill 链接到 Claude Code 的目录（在仓库根目录运行）：
+4. 把 `video-digest/` 目录链接到你的 Agent 读取 skill 的位置。以 Claude Code 为例：
 
 ```bash
-ln -s "$PWD/video-digest" ~/.claude/skills/video-digest
+mkdir -p ~/.claude/skills && ln -s ~/video-digest/video-digest ~/.claude/skills/video-digest
 ```
 
-`av` 必须小于 17，新版和 faster-whisper 不兼容；Python 3.14 下 `av` 编译不过。
+其他 Agent 换成对应目录（路径来自 [vercel-labs/skills](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)）：
 
-可选依赖：
+| Agent | 全局 skill 目录 |
+| --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.agents/skills/` |
+| Cursor | `~/.cursor/skills/` |
+| Gemini CLI | `~/.gemini/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
 
-- **B站**：需要 `opencli`（命令行驱动 Chrome 的工具）及其浏览器扩展，并在 Chrome 里自己登录 B站。
-- **飞书**：[larksuite/cli](https://github.com/larksuite/cli)。
+Agent 需要能执行命令和联网；看关键帧和笔记图片还需要模型支持读图。**目前只在 macOS 上的 Claude Code 里实测过**，其他 Agent 欢迎反馈。
 
-本机路径、账号配置等写在 `video-digest/local.md`（可选，不进 git）。
+## 工作方式
 
-## 用法
+```mermaid
+flowchart LR
+  A[链接或本地文件] --> B[digest.py]
+  B --> C[元数据、转写、关键帧、图片]
+  C --> D[Agent 按 SKILL.md 提炼]
+  D --> E[总结、教案、笔记]
+```
 
-在 Claude 对话里直接贴链接即可。也可以单独跑脚本：
+转写按这个顺序取：人工字幕，自动字幕，本地 Whisper 语音识别。某一步没成功会在输出里标 `⚠` 和原因。
+
+除了总结，`SKILL.md` 还定义了几个进阶流程，由 Agent 按说明完成：
+
+- **课程转教案**：按知识结构重写字幕，开头放流程总结和章节跳转
+- **写进飞书**：配合 [larksuite/cli](https://github.com/larksuite/cli)
+- **个人知识库**：经你同意后整理进 Markdown 笔记库
+
+## 直接用命令行
 
 ```bash
-~/.cache/video-digest-venv/bin/python video-digest/scripts/digest.py fetch "<链接或分享文字>"
+~/.cache/video-digest-venv/bin/python ~/video-digest/video-digest/scripts/digest.py fetch "<链接或整段分享文字>"
 ```
 
-常用参数：
+| 参数 | 作用 |
+| --- | --- |
+| `--frames 6` | 同时抽 6 张关键帧 |
+| `--asr off` | 没有字幕时不做语音识别 |
+| `--parts 1-5` | B站取第 1 到 5 个分P（一次最多 20 个） |
+| `--format json` | 输出 JSON |
 
-- `--frames 6`：同时抽 6 张关键帧
-- `--asr off`：没有字幕时不做语音识别
-- `--parts 1-5`：B站取第 1 到 5 个分P（一次最多 20 个）
-
-校验原话：
+检查一句引用是否真的出现在转写里：
 
 ```bash
-~/.cache/video-digest-venv/bin/python video-digest/scripts/digest.py verify <video_id> "原话"
+~/.cache/video-digest-venv/bin/python ~/video-digest/video-digest/scripts/digest.py verify <video_id> "原话"
 ```
 
-结果缓存在 `~/.cache/video-digest/`，B站讲稿写到 `~/Desktop/视频讲稿/`。首次语音识别会下载 Whisper 模型（small 约 460MB）。
+## 隐私与安全
 
-## 几个设计取舍
+- 脚本不调用任何 LLM。内容给到哪个模型，取决于你用的 Agent。
+- 除 B站外默认不使用任何登录态。B站字幕借用你自己 Chrome 里的登录，登录由你本人完成，工具不接触密码。
+- 只读，不点赞、不关注、不发布。遇到验证码或风控就停止，不绕过。
+- 缓存和下载的文件都在本机：`~/.cache/video-digest/`，B站讲稿在 `~/Desktop/视频讲稿/`。
 
-- **脚本不调模型。** 早期版本在脚本里调另一个大模型做总结。做成 skill 后总结交给 Claude，脚本只取数据，少一个 API key，也少一层二次转述。
-- **B站只取字幕。** 直接下载音视频会被拒绝（403/567），到此为止，不绕过。代价是没有字幕的视频做不了。
-- **失败如实报告。** 哪一步没成功会写进输出的 `degraded`，不用编造内容补上。
-- **"文档"不等于加了标点的字幕。** 第一版整理稿按分集顺序转写，读不下去；改为按知识结构重写，补充和存疑处单独标记。
+请只用于个人学习和研究。内容版权归原作者；自动读取可能不符合部分平台的服务条款，使用前请自行确认。
 
-## 使用边界
+## 常见问题
 
-- 只读，不做点赞、关注、发布等写操作。
-- 需要登录的内容，登录由用户本人完成；工具不接触密码，不要求提供 cookie。
-- 低频使用，遇到验证码或风控就停止。
-- 抓到的内容版权归原作者，仅供个人学习，请勿转发或公开发布。
+**第一次运行很慢？** 没有字幕时要下载 Whisper 模型（small 约 460MB）。
 
-## 已知限制
+**安装 `av` 报错？** 用 Python 3.13，并保持 `av<17`。
 
-- 语音识别和自动字幕常认错专有名词。
-- 画面截帧是手工流程，还没写进脚本；PPT 截图文档还没做。
-- 照画面录入的代码没有实际运行过。
-- 平台页面或接口改版会导致读取失败。
+**专有名词识别错了？** 语音识别和自动字幕都常见，让 Agent 结合上下文纠正，并以原视频为准。
+
+**突然读不到了？** 平台页面和接口会改版，欢迎提 issue。
