@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+wiki
+
+# 本机私有，不公开
+.claude/
+CLAUDE.md
+video-digest/local.md
+video-digest/scripts/bili_login.py
+archive/
